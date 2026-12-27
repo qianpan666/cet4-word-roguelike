@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四级单词肉鸽</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111c33;
+      --line: #2a3a5f;
+      --text: #eef4ff;
+      --muted: #9fb0d0;
+      --blue: #5aa7ff;
+      --green: #35d399;
+      --red: #ff6b7a;
+      --yellow: #ffd166;
+      --purple: #a78bfa;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(90,167,255,.22), transparent 32%),
+        radial-gradient(circle at 85% 20%, rgba(167,139,250,.18), transparent 30%),
+        linear-gradient(180deg, #0b1224 0%, #0f172a 55%, #0a1020 100%);
+    }
+    #app { width: min(980px, calc(100% - 28px)); margin: 0 auto; padding: 22px 0 34px; }
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn .22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: linear-gradient(180deg, rgba(24,38,66,.96), rgba(17,28,51,.96));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+    .hero { padding: 40px 34px; text-align: center; overflow: hidden; position: relative; }
+    .hero::before {
+      content: "Aa"; position: absolute; right: 24px; top: 8px;
+      font-size: 110px; font-weight: 900; color: rgba(255,255,255,.045); pointer-events: none;
+    }
+    .badge {
+      display: inline-flex; gap: 8px; align-items: center; padding: 7px 13px;
+      border: 1px solid rgba(90,167,255,.35); border-radius: 999px; color: #b9d8ff;
+      background: rgba(90,167,255,.1); font-size: 13px; margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(34px,7vw,58px); line-height: 1.05; letter-spacing: -1px; }
+    .subtitle { margin: 0 auto 24px; max-width: 650px; color: var(--muted); line-height: 1.8; font-size: 16px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 24px 0; }
+    .feature { padding: 15px 13px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.035); text-align: left; }
+    .feature .icon { font-size: 23px; }
+    .feature b { display: block; margin: 8px 0 5px; }
+    .feature span { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+    .mode-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; border: 0; cursor: pointer; color: white; font-weight: 800;
+      border-radius: 15px; padding: 14px 24px; font-size: 16px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      box-shadow: 0 12px 28px rgba(80,105,240,.35); transition: transform .12s ease, filter .12s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn:active { transform: translateY(0); }
+    .btn.secondary { background: #243456; box-shadow: none; border: 1px solid var(--line); }
+    .btn.small { padding: 10px 15px; font-size: 14px; border-radius: 12px; }
+    .best-line { margin-top: 16px; color: var(--yellow); font-weight: 700; }
+    .daily-line { margin-top: 8px; color: #c4b5fd; font-size: 14px; }
+    .leaderboard {
+      max-width: 620px; margin: 24px auto 0; text-align: left;
+      border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: rgba(0,0,0,.14);
+    }
+    .leaderboard h3 { margin: 0 0 10px; font-size: 16px; }
+    .board-row { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 14px; }
+    .board-row:last-child { border-bottom: 0; }
+    .board-row .muted { color: var(--muted); font-size: 12px; }
+    .hud { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 12px; }
+    .stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 15px; background: rgba(17,28,51,.82); }
+    .stat label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .stat strong { font-size: 20px; }
+    .fighter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .fighter { padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: rgba(17,28,51,.88); position: relative; overflow: hidden; }
+    .fighter-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .fighter-name { font-weight: 900; }
+    .hp-text, .intent { color: var(--muted); font-size: 12.5px; }
+    .intent { margin-top: 9px; min-height: 18px; }
+    .bar { height: 13px; overflow: hidden; border-radius: 999px; background: #0a1122; border: 1px solid rgba(255,255,255,.06); }
+    .bar > i { display: block; height: 100%; width: 100%; border-radius: inherit; transition: width .25s ease; }
+    .player-hp { background: linear-gradient(90deg,#22c55e,#86efac); }
+    .enemy-hp { background: linear-gradient(90deg,#ef4444,#fb7185); }
+    .fighter.hit { animation: shake .28s ease; }
+    .fighter.good-flash { box-shadow: inset 0 0 0 2px rgba(53,211,153,.55), 0 0 28px rgba(53,211,153,.16); }
+    .fighter.bad-flash { box-shadow: inset 0 0 0 2px rgba(255,107,122,.6), 0 0 28px rgba(255,107,122,.16); }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 55%{transform:translateX(6px)} 80%{transform:translateX(-3px)} }
+    .float-text {
+      position: absolute; left: 50%; top: 34%; transform: translateX(-50%);
+      font-weight: 950; font-size: 24px; pointer-events: none; animation: floatUp .9s ease forwards;
+      text-shadow: 0 3px 12px rgba(0,0,0,.55); white-space: nowrap;
+    }
+    @keyframes floatUp { from { opacity: 0; transform: translate(-50%,8px) scale(.8); } 20% {opacity:1; transform:translate(-50%,0) scale(1.08);} to { opacity: 0; transform: translate(-50%,-42px) scale(1); } }
+    .chips { min-height: 28px; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .chip { font-size: 12px; color: #dbeafe; border: 1px solid rgba(90,167,255,.3); background: rgba(90,167,255,.1); border-radius: 999px; padding: 4px 9px; }
+    .chip.synergy { color: #f5d0fe; border-color: rgba(217,70,239,.38); background: rgba(217,70,239,.12); }
+    .question-card { padding: 24px; }
+    .question-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .timer { height: 8px; border-radius: 999px; background: #0a1122; overflow: hidden; margin-bottom: 20px; }
+    .timer > i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6); transition: width .1s linear; }
+    .prompt { text-align: center; margin: 4px 0 22px; }
+    .prompt .word { font-size: clamp(32px,6vw,52px); font-weight: 950; letter-spacing: .5px; line-height: 1.15; }
+    .prompt .sentence { font-size: clamp(20px,3.6vw,30px); font-weight: 850; line-height: 1.55; }
+    .prompt .phonetic { margin-top: 9px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .speak-btn { border: 1px solid var(--line); background: #1b2d4f; color: #dbeafe; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .option {
+      text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--line);
+      background: #17243e; color: var(--text); cursor: pointer; font-size: 16px; line-height: 1.45;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+    .option:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(90,167,255,.7); background: #1b2d4f; }
+    .option:disabled { cursor: default; }
+    .option .key { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 9px; border-radius: 8px; background: rgba(255,255,255,.09); color: #cfe1ff; font-size: 13px; font-weight: 800; }
+    .option.correct { border-color: rgba(53,211,153,.8); background: rgba(53,211,153,.18); }
+    .option.wrong { border-color: rgba(255,107,122,.85); background: rgba(255,107,122,.17); }
+    .answer-form { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    .spell-input {
+      width: 100%; padding: 16px 17px; border-radius: 16px; border: 1px solid var(--line);
+      background: #0b1428; color: white; font-size: 20px; outline: none;
+    }
+    .spell-input:focus { border-color: rgba(90,167,255,.8); box-shadow: 0 0 0 3px rgba(90,167,255,.14); }
+    .feedback { min-height: 46px; margin-top: 16px; padding: 12px 14px; border-radius: 14px; color: #d7e3f8; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06); line-height: 1.55; font-size: 14px; }
+    .feedback.good { border-color: rgba(53,211,153,.35); background: rgba(53,211,153,.09); }
+    .feedback.bad { border-color: rgba(255,107,122,.35); background: rgba(255,107,122,.09); }
+    .battle-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    .text-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 8px; }
+    .text-btn:hover { color: white; }
+    .panel { padding: 34px; }
+    .panel h2 { margin: 0 0 8px; font-size: 30px; text-align: center; }
+    .panel-desc { margin: 0 auto 24px; color: var(--muted); text-align: center; line-height: 1.7; }
+    .buff-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+    .buff-card { text-align: left; padding: 20px 18px; border-radius: 19px; border: 1px solid var(--line); background: linear-gradient(180deg,#1b2c4d,#14213b); color: var(--text); cursor: pointer; transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; animation: cardIn .25s ease both; }
+    .buff-card:nth-child(2) { animation-delay: .05s; } .buff-card:nth-child(3) { animation-delay: .1s; }
+    .buff-card:hover { transform: translateY(-4px); border-color: rgba(167,139,250,.75); box-shadow: 0 14px 30px rgba(0,0,0,.25); }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+    .buff-icon { font-size: 34px; }
+    .buff-school { float: right; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; }
+    .buff-card b { display: block; margin: 12px 0 8px; font-size: 18px; }
+    .buff-card span.desc { color: var(--muted); line-height: 1.6; font-size: 14px; }
+    .result-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 22px 0; }
+    .result-box { padding: 16px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.04); }
+    .result-box label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .result-box strong { font-size: 24px; }
+    .report { display: grid; gap: 10px; margin: 18px 0; }
+    .report-row { display: grid; grid-template-columns: 70px 1fr 86px; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+    .report-bar { height: 10px; background: #0a1122; border-radius: 999px; overflow: hidden; }
+    .report-bar i { display: block; height: 100%; background: linear-gradient(90deg,#38bdf8,#35d399); border-radius: inherit; }
+    .wrong-book { margin: 18px 0; max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: rgba(0,0,0,.16); padding: 12px 14px; }
+    .wrong-book h3 { margin: 4px 0 10px; font-size: 16px; }
+    .wrong-item { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 14px; }
+    .wrong-item:last-child { border-bottom: 0; }
+    .wrong-item .en { font-weight: 800; white-space: nowrap; }
+    .wrong-item .zh { color: var(--muted); text-align: right; }
+    .save-row { display: none; grid-template-columns: 1fr auto; gap: 10px; margin: 16px 0; }
+    .save-row input { padding: 12px 14px; border-radius: 13px; border: 1px solid var(--line); background: #0b1428; color: white; outline: none; }
+    .center-actions { text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .modal { position: fixed; inset: 0; background: rgba(3,7,18,.78); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
+    .modal.active { display: flex; }
+    .modal-inner { width: min(560px,100%); background: #111c33; border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+    .modal-inner img { width: 100%; border-radius: 14px; display: block; background: #0b1428; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .setup-block { max-width: 720px; margin: 0 auto; }
+    .setup-label { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .5px; margin: 16px 0 9px; }
+    .select-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+    .select-btn {
+      border: 1px solid var(--line); background: rgba(255,255,255,.045); color: var(--muted);
+      border-radius: 999px; padding: 10px 15px; cursor: pointer; font-weight: 800; font-size: 14px;
+      transition: all .14s ease;
+    }
+    .select-btn:hover { color: white; border-color: rgba(90,167,255,.55); }
+    .select-btn.active {
+      color: white; border-color: rgba(90,167,255,.85);
+      background: linear-gradient(135deg, rgba(59,130,246,.9), rgba(139,92,246,.9));
+      box-shadow: 0 8px 20px rgba(80,105,240,.25);
+    }
+    .start-actions { margin-top: 24px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 760px) {
+      #app { width: min(100% - 18px,980px); padding-top: 12px; }
+      .hero, .panel { padding: 28px 18px; }
+      .feature-grid { grid-template-columns: repeat(2,1fr); }
+      .buff-grid { grid-template-columns: 1fr; }
+      .fighter-row { grid-template-columns: 1fr; }
+      .hud, .result-grid { grid-template-columns: repeat(2,1fr); }
+      .options, .answer-form { grid-template-columns: 1fr; }
+      .question-card { padding: 18px; }
+      .board-row { grid-template-columns: 28px 1fr auto; }
+      .board-row .date { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="start-screen" class="screen active">
+      <div class="card hero">
+        <div class="badge">📚 题型扩展 × 流派羁绊 × 每日挑战 × 结算报告</div>
+        <h1>四级单词肉鸽</h1>
+        <p class="subtitle">英译中、中译英和听音辨义随机混合出题；答错词会加权重现。每 3 波选择强化，凑齐同流派还能触发羁绊。</p>
+        <div class="feature-grid">
+          <div class="feature"><div class="icon">✍️</div><b>三种练习</b><span>英译中、中译英、听音辨义。</span></div>
+          <div class="feature"><div class="icon">🎲</div><b>流派构筑</b><span>攻击、连击、生存、经济羁绊可叠加。</span></div>
+          <div class="feature"><div class="icon">👹</div><b>精英与Boss</b><span>精英有时间压迫，Boss残血后伤害提高。</span></div>
+          <div class="feature"><div class="icon">📊</div><b>报告分享</b><span>正确率、错题本、本机排行和分享图。</span></div>
+        </div>
+        <div class="setup-block">
+          <div class="setup-label">难度等级</div>
+          <div class="select-row" id="diff-select">
+            <button class="select-btn" data-diff="easy">Lv.1 轻松</button>
+            <button class="select-btn active" data-diff="normal">Lv.2 标准</button>
+            <button class="select-btn" data-diff="hard">Lv.3 冲刺</button>
+          </div>
+
+          <div class="start-actions">
+            <button id="start-btn" class="btn">开始挑战</button>
+            <button id="daily-btn" class="btn secondary">每日综合挑战</button>
+          </div>
+        </div>
+        <div class="best-line">当前难度最佳：<span id="start-high">0</span></div>
+        <div class="daily-line" id="daily-best-line">每日挑战最佳：暂无</div>
+        <div class="leaderboard">
+          <h3>本机排行榜</h3>
+          <div id="start-board"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="battle-screen" class="screen">
+      <div class="hud">
+        <div class="stat"><label>波次</label><strong id="hud-wave">1</strong></div>
+        <div class="stat"><label>分数</label><strong id="hud-score">0</strong></div>
+        <div class="stat"><label>连击</label><strong id="hud-combo">0</strong></div>
+        <div class="stat"><label>模式最佳</label><strong id="hud-high">0</strong></div>
+      </div>
+      <div class="fighter-row">
+        <div id="player-box" class="fighter">
+          <div class="fighter-top"><span class="fighter-name">🧑‍🎓 备考玩家</span><span class="hp-text"><span id="player-hp-text">100/100</span></span></div>
+          <div class="bar"><i id="player-hp-bar" class="player-hp"></i></div>
+          <div id="buff-chips" class="chips"></div>
+          <div id="synergy-chips" class="chips"></div>
+        </div>
+        <div id="enemy-box" class="fighter">
+          <div class="fighter-top"><span id="enemy-name" class="fighter-name">错题兽</span><span class="hp-text"><span id="enemy-hp-text">0/0</span></span></div>
+          <div class="bar"><i id="enemy-hp-bar" class="enemy-hp"></i></div>
+          <div id="enemy-intent" class="intent">答错会受到攻击。</div>
+        </div>
+      </div>
+
+      <div class="card question-card" style="margin-top:14px;">
+        <div class="question-meta">
+          <span id="question-type">选择正确释义</span>
+          <span>剩余 <b id="timer-text">15.0</b> 秒</span>
+        </div>
+        <div class="timer"><i id="timer-bar"></i></div>
+        <div class="prompt">
+          <div id="prompt-main" class="word">word</div>
+          <div id="prompt-phonetic" class="phonetic"></div>
+        </div>
+        <div id="answer-area" class="options"></div>
+        <div id="feedback" class="feedback">选择答案后立即结算。选择题可按键盘 1～4 快速作答。</div>
+      </div>
+      <div class="battle-actions">
+        <button id="quit-btn" class="text-btn">放弃本局并返回标题</button>
+        <button id="mute-btn" class="text-btn">🔊 音效开</button>
+      </div>
+    </section>
+
+    <section id="buff-screen" class="screen">
+      <div class="card panel">
+        <h2>选择一个强化</h2>
+        <p class="panel-desc">每 3 波获得一次强化。同流派强化累计 2 件和 4 件时触发额外羁绊。</p>
+        <div id="buff-options" class="buff-grid"></div>
+      </div>
+    </section>
+
+    <section id="over-screen" class="screen">
+      <div class="card panel">
+        <h2>本局结束</h2>
+        <p class="panel-desc" id="over-tip">先把错题过一遍，下一局它们会更高概率出现。</p>
+        <div class="result-grid">
+          <div class="result-box"><label>总分</label><strong id="final-score">0</strong></div>
+          <div class="result-box"><label>到达波次</label><strong id="final-wave">1</strong></div>
+          <div class="result-box"><label>正确率</label><strong id="final-accuracy">0%</strong></div>
+          <div class="result-box"><label>最高连击</label><strong id="final-combo">0</strong></div>
+        </div>
+        <div id="type-report" class="report"></div>
+        <div class="save-row" id="save-row">
+          <input id="player-name" maxlength="12" placeholder="输入昵称，记入本机排行榜" />
+          <button id="save-score-btn" class="btn small">保存成绩</button>
+        </div>
+        <div class="wrong-book">
+          <h3>本局错题</h3>
+          <div id="wrong-list"></div>
+        </div>
+        <div class="center-actions">
+          <button id="restart-btn" class="btn">再来一局</button>
+          <button id="share-btn" class="btn secondary">生成分享图</button>
+          <button id="back-btn" class="btn secondary">返回标题</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="share-modal" class="modal">
+      <div class="modal-inner">
+        <div id="share-preview" style="min-height:220px;display:grid;place-items:center;color:var(--muted);background:#0b1428;border-radius:14px;padding:20px;text-align:center;line-height:1.7;">
+          点击“生成分享图”后在此预览
+        </div>
+        <div class="modal-actions">
+          <a id="share-download" class="btn small" download="四级单词肉鸽成绩.png">保存图片</a>
+          <button id="share-close" class="btn secondary small">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const WORD_RAW = [
+      ["abandon","/əˈbændən/","放弃；抛弃"],["abroad","/əˈbrɔːd/","在国外；到国外"],
+      ["absolute","/ˈæbsəluːt/","绝对的；完全的"],["absorb","/əbˈzɔːb/","吸收；理解"],
+      ["academic","/ˌækəˈdemɪk/","学术的；学院的"],["access","/ˈækses/","通道；使用权"],
+      ["achieve","/əˈtʃiːv/","实现；达到"],["acquire","/əˈkwaɪə(r)/","获得；习得"],
+      ["adapt","/əˈdæpt/","适应；改编"],["adequate","/ˈædɪkwət/","足够的；合格的"],
+      ["adjust","/əˈdʒʌst/","调整；适应"],["admire","/ədˈmaɪə(r)/","钦佩；欣赏"],
+      ["admit","/ədˈmɪt/","承认；准许进入"],["adopt","/əˈdɒpt/","采用；收养"],
+      ["advance","/ədˈvɑːns/","前进；进展"],["advantage","/ədˈvɑːntɪdʒ/","优势；好处"],
+      ["advertise","/ˈædvətaɪz/","做广告；宣传"],["affect","/əˈfekt/","影响；打动"],
+      ["afford","/əˈfɔːd/","买得起；承担得起"],["agreement","/əˈɡriːmənt/","协议；同意"],
+      ["aim","/eɪm/","目标；瞄准"],["alarm","/əˈlɑːm/","警报；闹钟"],
+      ["alter","/ˈɔːltə(r)/","改变；更改"],["amount","/əˈmaʊnt/","数量；总额"],
+      ["analyze","/ˈænəlaɪz/","分析"],["ancient","/ˈeɪnʃənt/","古代的；古老的"],
+      ["announce","/əˈnaʊns/","宣布；通告"],["annual","/ˈænjuəl/","每年的；年度的"],
+      ["anxious","/ˈæŋkʃəs/","焦虑的；渴望的"],["apparent","/əˈpærənt/","明显的；表面上的"],
+      ["apply","/əˈplaɪ/","申请；应用"],["appoint","/əˈpɔɪnt/","任命；约定"],
+      ["approach","/əˈprəʊtʃ/","接近；方法"],["appropriate","/əˈprəʊpriət/","合适的；恰当的"],
+      ["approve","/əˈpruːv/","赞成；批准"],["argue","/ˈɑːɡjuː/","争论；主张"],
+      ["arrange","/əˈreɪndʒ/","安排；整理"],["attempt","/əˈtempt/","尝试；企图"],
+      ["attitude","/ˈætɪtjuːd/","态度；看法"],["attract","/əˈtrækt/","吸引"],
+      ["available","/əˈveɪləbl/","可获得的；有空的"],["average","/ˈævərɪdʒ/","平均的；普通的"],
+      ["avoid","/əˈvɔɪd/","避免；避开"],["balance","/ˈbæləns/","平衡；余额"],
+      ["benefit","/ˈbenɪfɪt/","益处；使受益"],["budget","/ˈbʌdʒɪt/","预算"],
+      ["capable","/ˈkeɪpəbl/","有能力的"],["capacity","/kəˈpæsəti/","容量；能力"],
+      ["career","/kəˈrɪə(r)/","职业；事业"],["challenge","/ˈtʃælɪndʒ/","挑战"],
+      ["claim","/kleɪm/","声称；索取"],["combine","/kəmˈbaɪn/","结合；联合"],
+      ["communicate","/kəˈmjuːnɪkeɪt/","交流；传达"],["compare","/kəmˈpeə(r)/","比较"],
+      ["compete","/kəmˈpiːt/","竞争"],["concern","/kənˈsɜːn/","关心；担忧；涉及"],
+      ["consider","/kənˈsɪdə(r)/","考虑；认为"],["contain","/kənˈteɪn/","包含；容纳"],
+      ["contribute","/kənˈtrɪbjuːt/","贡献；促成"],["convenient","/kənˈviːniənt/","方便的"],
+      ["convince","/kənˈvɪns/","说服；使确信"],["cooperate","/kəʊˈɒpəreɪt/","合作"],
+      ["critical","/ˈkrɪtɪkl/","关键的；批评的"],["decline","/dɪˈklaɪn/","下降；谢绝"],
+      ["define","/dɪˈfaɪn/","定义；解释"],["delay","/dɪˈleɪ/","推迟；延误"],
+      ["deliver","/dɪˈlɪvə(r)/","递送；发表"],["demand","/dɪˈmɑːnd/","要求；需求"],
+      ["describe","/dɪˈskraɪb/","描述"],["deserve","/dɪˈzɜːv/","值得"],
+      ["determine","/dɪˈtɜːmɪn/","决定；查明"],["device","/dɪˈvaɪs/","设备；装置"],
+      ["discipline","/ˈdɪsəplɪn/","纪律；学科"],["efficient","/ɪˈfɪʃnt/","高效的"],
+      ["eliminate","/ɪˈlɪmɪneɪt/","消除；淘汰"],["encourage","/ɪnˈkʌrɪdʒ/","鼓励"],
+      ["environment","/ɪnˈvaɪrənmənt/","环境"],["establish","/ɪˈstæblɪʃ/","建立"],
+      ["evaluate","/ɪˈvæljueɪt/","评估"],["evidence","/ˈevɪdəns/","证据"],
+      ["exchange","/ɪksˈtʃeɪndʒ/","交换；交流"],["expand","/ɪkˈspænd/","扩大；扩展"],
+      ["explore","/ɪkˈsplɔː(r)/","探索"]
+    ];
+
+    const EXAMPLES = {
+      abandon: ["They had to abandon the car in the snow.", "他们不得不把汽车弃在雪中。"],
+      absorb: ["Plants absorb sunlight and water.", "植物吸收阳光和水分。"],
+      achieve: ["She achieved her study goal.", "她实现了学习目标。"],
+      adapt: ["It takes time to adapt to college life.", "适应大学生活需要时间。"],
+      adjust: ["Please adjust the chair height.", "请调节椅子的高度。"],
+      affect: ["Lack of sleep affects memory.", "睡眠不足会影响记忆。"],
+      apply: ["You can apply this method to reading.", "你可以把这个方法用于阅读。"],
+      approach: ["We need a new approach to the problem.", "我们需要用新方法解决这个问题。"],
+      available: ["Tickets are available online.", "可以在网上买到票。"],
+      benefit: ["Exercise benefits body and mind.", "锻炼对身心都有益。"],
+      challenge: ["This task is a real challenge.", "这个任务是真正的挑战。"],
+      communicate: ["We communicate by email.", "我们通过电子邮件交流。"],
+      consider: ["Please consider my suggestion.", "请考虑我的建议。"],
+      contribute: ["Everyone can contribute ideas.", "每个人都可以贡献想法。"],
+      convenient: ["Online payment is convenient.", "在线支付很方便。"],
+      efficient: ["This is an efficient way to learn words.", "这是一种高效的背单词方法。"],
+      encourage: ["Teachers encourage students to ask questions.", "老师鼓励学生提问。"],
+      environment: ["We should protect the environment.", "我们应该保护环境。"],
+      establish: ["The club was established in 2020.", "这个俱乐部成立于 2020 年。"],
+      evaluate: ["Teachers evaluate students' progress.", "老师评估学生的进步。"],
+      evidence: ["There is no evidence for this claim.", "没有证据支持这个说法。"],
+      exchange: ["They exchange ideas after class.", "他们在课后交换想法。"],
+      expand: ["The company plans to expand its business.", "公司计划扩大业务。"],
+      explore: ["Students can explore different topics.", "学生可以探索不同主题。"]
+    };
+
+    Object.assign(EXAMPLES, {
+      focus: ["Please focus on the key words.", "请集中注意力看关键词。"],
+      forecast: ["The forecast says it will rain tomorrow.", "预报说明天会下雨。"],
+      formal: ["He wore a formal suit to the interview.", "他穿正装参加面试。"],
+      frequent: ["Frequent review helps you remember words.", "频繁复习有助于记住单词。"],
+      function: ["This app has a new learning function.", "这个应用有一个新的学习功能。"],
+      generate: ["Reading can generate new ideas.", "阅读能产生新的想法。"],
+      global: ["English is a global language.", "英语是一门全球性语言。"],
+      gradual: ["Learning is a gradual process.", "学习是一个渐进的过程。"],
+      handle: ["She can handle this problem by herself.", "她能独立处理这个问题。"],
+      harm: ["Too much screen time may harm your eyes.", "过长的屏幕时间可能伤害眼睛。"],
+      hesitate: ["Do not hesitate to ask questions.", "不要犹豫，尽管提问。"],
+      highlight: ["The teacher highlighted the key sentence.", "老师标出了关键句。"],
+      illegal: ["It is illegal to copy others' answers.", "抄袭他人答案是违法的。"],
+      imitate: ["Children imitate the pronunciation they hear.", "孩子会模仿听到的发音。"],
+      imply: ["His words imply a different meaning.", "他的话暗示了另一种含义。"],
+      impress: ["Her speech impressed the judges.", "她的演讲给评委留下了深刻印象。"],
+      initial: ["The initial plan was simple.", "最初的计划很简单。"],
+      insist: ["They insist on practicing every day.", "他们坚持每天练习。"],
+      inspire: ["Good teachers inspire students to learn.", "好老师会激励学生学习。"],
+      install: ["You can install the dictionary on your phone.", "你可以在手机上安装这个词典。"],
+      interpret: ["She can interpret the sentence correctly.", "她能正确解释这个句子。"],
+      investigate: ["The team will investigate the problem.", "团队将调查这个问题。"],
+      maintain: ["It is important to maintain a study plan.", "维持学习计划很重要。"],
+      manage: ["He manages his time well.", "他把时间管理得很好。"],
+      measure: ["We must measure the result carefully.", "我们必须仔细衡量结果。"],
+      monitor: ["The app can monitor your study time.", "这个应用可以监控学习时间。"],
+      negative: ["Do not take a negative attitude toward mistakes.", "不要对错误持消极态度。"],
+      neglect: ["Do not neglect basic vocabulary.", "不要忽视基础词汇。"],
+      objective: ["Our objective is to pass the exam.", "我们的目标是通过考试。"],
+      observe: ["Scientists observe the experiment carefully.", "科学家仔细观察实验。"],
+      obtain: ["You can obtain more information online.", "你可以在网上获得更多信息。"],
+      obvious: ["The answer is obvious after review.", "复习之后答案很明显。"],
+      occupy: ["Reading occupies most of her free time.", "阅读占据了她大部分空闲时间。"],
+      occur: ["The same mistake may occur again.", "同样的错误可能再次出现。"],
+      offer: ["The school offers many English courses.", "学校提供许多英语课程。"],
+      operate: ["Do not operate the machine without training.", "未经培训不要操作机器。"],
+      oppose: ["Many students oppose the new rule.", "许多学生反对新规定。"],
+      option: ["There are three options in this question.", "这道题有三个选项。"],
+      ordinary: ["It was just an ordinary school day.", "那只是一个普通的上学日。"],
+      organize: ["We should organize our notes by topic.", "我们应该按主题整理笔记。"],
+      outcome: ["The outcome depends on daily effort.", "结果取决于每天的努力。"],
+      overcome: ["She overcame her fear of speaking English.", "她克服了说英语的恐惧。"],
+      particular: ["This word has a particular meaning here.", "这个词在这里有特定含义。"],
+      patient: ["Be patient with new words.", "对新单词要有耐心。"],
+      permanent: ["Practice creates permanent memory.", "练习能形成持久的记忆。"],
+      permit: ["The library permits quiet discussion.", "图书馆允许轻声讨论。"],
+      persist: ["If you persist, your English will improve.", "如果坚持，你的英语会进步。"],
+      perspective: ["Try a different perspective on the problem.", "试着用不同视角看这个问题。"],
+      physical: ["Physical exercise helps reduce stress.", "体育锻炼有助于减轻压力。"],
+      positive: ["Keep a positive attitude toward learning.", "对学习保持积极态度。"],
+      possess: ["He possesses useful learning skills.", "他拥有实用的学习技巧。"],
+      practical: ["This method has practical value.", "这个方法有实用价值。"],
+      prevent: ["Review can prevent quick forgetting.", "复习可以防止快速遗忘。"],
+      previous: ["Review the previous lesson before class.", "上课前复习上一课。"],
+      primary: ["The primary task is vocabulary building.", "主要任务是积累词汇。"],
+      principle: ["This principle applies to many sentences.", "这个原则适用于许多句子。"],
+      priority: ["Listening is my top priority this month.", "听力是我这个月的首要任务。"],
+      proceed: ["Please proceed to the next question.", "请继续做下一题。"],
+      profit: ["The company made a large profit.", "公司获得了大量利润。"],
+      prohibit: ["The rules prohibit using phones in exams.", "规定禁止考试时使用手机。"],
+      promote: ["Reading can promote language learning.", "阅读能促进语言学习。"],
+      publish: ["She published an article about study methods.", "她发表了一篇关于学习方法的文章。"],
+      purchase: ["Students can purchase tickets online.", "学生可以在线购票。"],
+      pursue: ["He plans to pursue further study.", "他计划继续深造。"],
+      qualify: ["This course can qualify you for the test.", "这门课程能使你具备考试资格。"],
+      range: ["The words range from easy to difficult.", "这些单词从易到难。"],
+      rare: ["This word is rare in daily conversation.", "这个词在日常对话中很少见。"],
+      react: ["Students react quickly to the game.", "学生们对这个游戏反应很快。"],
+      realize: ["I realized the importance of review.", "我意识到复习的重要性。"],
+      recall: ["Try to recall the word before checking it.", "查答案前先努力回忆单词。"],
+      recover: ["She recovered quickly after the exam.", "考试后她很快恢复了状态。"],
+      reduce: ["Daily review can reduce forgetting.", "每日复习可以减少遗忘。"],
+      refuse: ["He refused to give up.", "他拒绝放弃。"],
+      register: ["You must register before the test.", "考试前必须注册。"],
+      regulate: ["The timer regulates the answer time.", "计时器控制答题时间。"],
+      reject: ["The system will reject wrong spellings.", "系统会判定错误拼写。"],
+      relax: ["Take a short break to relax.", "短暂休息一下，放松自己。"],
+      release: ["The app released a new word pack.", "这个应用发布了新词包。"],
+      relevant: ["Please collect relevant examples.", "请收集相关例句。"],
+      relieve: ["Music can relieve study pressure.", "音乐可以缓解学习压力。"],
+      remove: ["Remove unnecessary words from the sentence.", "删掉句子中不必要的词。"],
+      rescue: ["The hero helped rescue the victims.", "英雄帮助营救受害者。"],
+      reserve: ["You can reserve this word for review.", "你可以保留这个词用于复习。"],
+      resist: ["He could not resist checking the answer.", "他忍不住去看答案。"],
+      resolve: ["We should resolve the difficulty step by step.", "我们应该逐步解决困难。"],
+      resource: ["The dictionary is a useful learning resource.", "词典是有用的学习资源。"],
+      restore: ["A good sleep can restore your energy.", "良好睡眠能恢复精力。"],
+      restrict: ["The hard mode restricts answer time.", "困难模式限制答题时间。"],
+      reveal: ["The report reveals your weak题型.", "报告显示你的薄弱题型。"],
+      reward: ["Small rewards can maintain motivation.", "小奖励能维持动力。"],
+      schedule: ["Make a realistic study schedule.", "制定一个现实的学习计划。"],
+      secure: ["The data is stored in a secure place.", "数据保存在安全的地方。"],
+      select: ["Select the correct meaning.", "选择正确的释义。"],
+      sensitive: ["This word is sensitive to context.", "这个词对语境很敏感。"],
+      settle: ["They settled the problem after discussion.", "他们讨论后解决了问题。"],
+      severe: ["The hard mode has severe time limits.", "困难模式有严格的时间限制。"],
+      shift: ["Try to shift your study method.", "试着转变学习方法。"],
+      signal: ["The timer gives a warning signal.", "计时器发出警告信号。"],
+      similar: ["These two words have similar meanings.", "这两个词意思相近。"],
+      stable: ["Her study routine is stable.", "她的学习习惯很稳定。"],
+      status: ["Check your registration status.", "检查你的报名状态。"],
+      stimulate: ["Games can stimulate interest in words.", "游戏能激发对单词的兴趣。"],
+      strategy: ["Use a clear review strategy.", "使用清晰的复习策略。"],
+      strengthen: ["Practice strengthens memory.", "练习能增强记忆。"],
+      stress: ["Do not stress over one wrong answer.", "不要为一个错误答案过度紧张。"],
+      submit: ["Submit your answer before time runs out.", "在时间结束前提交答案。"],
+      substitute: ["You can substitute this word in the sentence.", "你可以在句中替换这个词。"],
+      suitable: ["Choose a suitable difficulty level.", "选择合适的难度等级。"],
+      supply: ["The app supplies many example sentences.", "这个应用提供许多例句。"],
+      support: ["Examples support your memory.", "例句能帮助记忆。"],
+      target: ["Set a clear target for each session.", "每次学习设定明确目标。"],
+      temporary: ["The game offers temporary bonuses.", "游戏提供临时加成。"],
+      tend: ["Students tend to forget new words quickly.", "学生往往会很快忘记新词。"],
+      tolerate: ["Good learners tolerate mistakes.", "好的学习者能容忍错误。"],
+      transfer: ["You can transfer the skill to reading.", "你可以把这个技能迁移到阅读中。"],
+      transform: ["Daily practice transformed his English.", "每日练习改变了他的英语。"],
+      transport: ["Public transport is convenient here.", "这里的公共交通很方便。"],
+      trend: ["Short learning games are a new trend.", "短学习游戏是一种新趋势。"],
+      unique: ["Each word has a unique context.", "每个单词都有独特语境。"],
+      urgent: ["Time management is urgent during exams.", "考试时时间管理很紧迫。"],
+      utilize: ["Utilize fragments of time to review.", "利用碎片时间复习。"],
+      vary: ["Question types vary in each challenge.", "每个挑战的题型不同。"],
+      vehicle: ["The vehicle stopped near the campus.", "车辆停在校园附近。"],
+      verify: ["Verify the spelling after submission.", "提交后核对拼写。"],
+      victim: ["The report helps victims of forgetting.", "这份报告帮助受遗忘困扰的人。"],
+      virtual: ["The game creates a virtual classroom.", "游戏创造了一个虚拟教室。"],
+      vital: ["Review is vital for long-term memory.", "复习对长期记忆至关重要。"],
+      volume: ["Turn down the volume in the library.", "在图书馆把音量调低。"],
+      witness: ["She witnessed her own progress.", "她见证了自己的进步。"],
+      yield: ["Consistent practice yields results.", "持续练习会产生成果。"]
+    });
+
+    // 扩充词库：紧凑格式为 [单词, 释义]；带音标的旧数据为 [单词, 音标, 释义]
+    const WORD_EXTRA = [
+      ["face","面对；脸"],["factor","因素；要素"],["faculty","才能；全体教员"],["fade","褪色；逐渐消失"],
+      ["failure","失败；故障"],["faithful","忠实的；忠诚的"],["familiar","熟悉的"],["famine","饥荒"],
+      ["fancy","花哨的；想象"],["fatal","致命的"],["favor","喜爱；赞成"],["feasible","可行的"],
+      ["feature","特征；特色"],["federal","联邦的"],["fierce","激烈的；凶猛的"],["finance","财政；金融"],
+      ["flexible","灵活的；可弯曲的"],["flourish","繁荣；茁壮成长"],["focus","集中；焦点"],["forbid","禁止"],
+      ["forecast","预测；预报"],["formal","正式的"],["former","以前的；前者的"],["fortunate","幸运的"],
+      ["foundation","基础；地基"],["frequent","频繁的"],["frustrate","使沮丧；挫败"],["function","功能；运转"],
+      ["fundamental","基本的；根本的"],["furnish","布置；提供"],["generate","产生；创造"],["generous","慷慨的"],
+      ["genuine","真正的；真诚的"],["global","全球的"],["gradual","逐渐的"],["guilty","有罪的；内疚的"],
+      ["handle","处理；把手"],["hardship","艰难；困苦"],["harm","伤害；损害"],["hesitate","犹豫"],
+      ["highlight","强调；最精彩部分"],["horizon","地平线；视野"],["hostile","敌对的"],["humble","谦逊的；简陋的"],
+      ["illegal","非法的"],["imitate","模仿"],["immense","巨大的"],["imply","暗示；意味着"],
+      ["impose","强加；征收"],["impress","给……留下印象"],["incentive","激励；动机"],["incident","事件；事变"],
+      ["inevitable","不可避免的"],["infect","传染；感染"],["infer","推断"],["ingredient","成分；原料"],
+      ["initial","最初的"],["innocent","无辜的；天真的"],["inquire","询问；调查"],["insight","洞察力；见解"],
+      ["insist","坚持"],["inspire","激励；启发"],["install","安装"],["instinct","本能；直觉"],
+      ["instruct","指导；命令"],["insurance","保险"],["interpret","解释；口译"],["interrupt","打断"],
+      ["investigate","调查"],["isolate","隔离；孤立"],["joint","联合的；关节"],["journal","日记；期刊"],
+      ["judgment","判断；判断力"],["justice","正义；司法"],["justify","证明……正当"],["keen","热衷的；敏锐的"],
+      ["label","标签；标注"],["launch","发起；发射"],["leak","泄漏；漏洞"],["lean","倾斜；倚靠"],
+      ["legal","法律的；合法的"],["leisure","闲暇"],["liberal","自由的；开明的"],["license","执照；许可"],
+      ["likely","可能的"],["limit","限制；限度"],["link","联系；连接"],["locate","定位；位于"],
+      ["maintain","维持；保养"],["major","主要的；专业"],["manage","管理；设法做到"],["manner","方式；礼貌"],
+      ["manufacture","制造；生产"],["mature","成熟的"],["maximum","最大的；最大值"],["measure","测量；措施"],
+      ["mechanism","机制；机械装置"],["media","媒体"],["mental","精神的；脑力的"],["merit","优点；价值"],
+      ["minimum","最小的；最小值"],["minor","较小的；次要的"],["modify","修改；调整"],["monitor","监控；显示器"],
+      ["motivate","激励；激发"],["mutual","相互的；共同的"],["narrow","狭窄的；缩小"],["native","本地的；本国人"],
+      ["negative","消极的；否定的"],["neglect","忽视；疏忽"],["neutral","中立的"],["notable","显著的；著名的"],
+      ["notion","观念；概念"],["objective","目标；客观的"],["oblige","迫使；施恩于"],["observe","观察；遵守"],
+      ["obtain","获得"],["obvious","明显的"],["occasion","场合；时机"],["occupy","占据；使忙碌"],
+      ["occur","发生；出现"],["offer","提供；报价"],["official","官方的；官员"],["operate","操作；运转"],
+      ["opponent","对手；反对者"],["oppose","反对"],["option","选择；选项"],["ordinary","普通的"],
+      ["organize","组织"],["origin","起源；出身"],["outcome","结果"],["overcome","克服"],
+      ["overlook","忽略；俯瞰"],["particular","特定的；挑剔的"],["passion","热情"],["passive","被动的"],
+      ["patient","耐心的；病人"],["peculiar","奇怪的；特有的"],["permanent","永久的"],["permit","允许；许可证"],
+      ["persist","坚持；持续"],["perspective","视角；观点"],["physical","身体的；物理的"],["positive","积极的；肯定的"],
+      ["possess","拥有"],["practical","实际的；实用的"],["pretend","假装"],["prevent","阻止；预防"],
+      ["previous","以前的"],["primary","主要的；初级的"],["principle","原则；原理"],["priority","优先事项"],
+      ["proceed","继续进行"],["profit","利润；获益"],["prohibit","禁止"],["proper","适当的"],
+      ["promote","促进；晋升"],["prove","证明"],["publish","出版；发布"],["purchase","购买"],
+      ["pursue","追求；从事"],["qualify","使具备资格"],["range","范围；排列"],["rare","稀有的；罕见的"],
+      ["rate","比率；速度；评价"],["react","反应"],["realize","意识到；实现"],["recall","回忆起；召回"],
+      ["recover","恢复；康复"],["reduce","减少"],["reform","改革"],["refuse","拒绝"],
+      ["regard","认为；关于"],["register","登记；注册"],["regulate","调节；管理"],["reject","拒绝；驳回"],
+      ["relax","放松"],["release","释放；发布"],["relevant","相关的"],["relieve","缓解；减轻"],
+      ["remove","移除；开除"],["rescue","营救"],["reserve","保留；预订"],["resist","抵抗；抵制"],
+      ["resolve","解决；决心"],["resource","资源"],["restore","恢复；修复"],["restrict","限制"],
+      ["reveal","揭示；透露"],["reward","奖励；回报"],["routine","常规；惯例"],["rural","农村的"],
+      ["sacrifice","牺牲；献祭"],["scale","规模；刻度；缩放"],["schedule","日程；安排"],["secure","安全的；获得"],
+      ["seek","寻找；寻求"],["select","选择"],["sensitive","敏感的"],["settle","解决；定居"],
+      ["severe","严重的；严厉的"],["shelter","庇护；避难所"],["shift","转移；轮班"],["shortage","短缺"],
+      ["signal","信号；发信号"],["similar","相似的"],["sincere","真诚的"],["specialize","专门研究"],
+      ["stable","稳定的"],["status","地位；状态"],["stimulate","刺激；激励"],["strategy","策略"],
+      ["strengthen","加强"],["stress","压力；强调"],["submit","提交；服从"],["substitute","替代；替代品"],
+      ["suitable","合适的"],["supply","供应；供给"],["support","支持；支撑"],["suppose","假设；认为"],
+      ["sustain","维持；承受"],["switch","转换；开关"],["symbol","象征；符号"],["tackle","处理；应对"],
+      ["talent","天赋；人才"],["target","目标；瞄准"],["temporary","暂时的"],["tend","倾向于；照料"],
+      ["tense","紧张的；时态"],["theory","理论"],["thorough","彻底的"],["tolerate","容忍"],
+      ["trace","追踪；痕迹"],["transfer","转移；换乘"],["transform","转变；改造"],["transport","运输"],
+      ["trend","趋势"],["typical","典型的"],["unique","独特的"],["unite","联合；团结"],
+      ["urgent","紧急的"],["utilize","利用"],["vanish","突然消失"],["vary","变化；不同"],
+      ["vehicle","车辆；交通工具"],["verify","核实；证实"],["victim","受害者"],["virtual","虚拟的；实际上的"],
+      ["virtue","美德；优点"],["vital","至关重要的"],["volume","体积；音量；卷"],["voluntary","自愿的"],
+      ["withdraw","撤回；取款"],["witness","目击；证人"],["yield","产生；屈服；产量"]
+    ];
+
+    const WORDS = [...WORD_RAW, ...WORD_EXTRA].map((item, id) => ({
+      id,
+      word: item[0],
+      phonetic: item.length === 3 ? item[1] : "",
+      zh: item.length === 3 ? item[2] : item[1]
+    }));
+
+    const SCHOOLS = {
+      attack: { name: "攻击", icon: "⚔️" },
+      combo: { name: "连击", icon: "🔥" },
+      survival: { name: "生存", icon: "🛡️" },
+      economy: { name: "经济", icon: "💎" },
+      utility: { name: "功能", icon: "⏳" }
+    };
+
+    const BUFFS = [
+      { id:"sharp", school:"attack", icon:"🗡️", name:"锋利拼写", desc:"答对基础伤害 +4。", apply:s=>s.bonusDamage+=4 },
+      { id:"heavy", school:"attack", icon:"🔨", name:"重锤释义", desc:"答对基础伤害额外 +6。", apply:s=>s.bonusDamage+=6 },
+      { id:"crit", school:"attack", icon:"🎯", name:"灵感暴击", desc:"暴击率 +10%，暴击造成双倍伤害。", apply:s=>s.critChance=Math.min(.85,s.critChance+.1) },
+      { id:"comboFire", school:"combo", icon:"🔥", name:"连击火焰", desc:"每 5 连击额外造成 8 点伤害。", apply:s=>s.comboFireDamage+=8 },
+      { id:"chain", school:"combo", icon:"⚡", name:"连锁语感", desc:"连击火焰追加伤害再 +6。", apply:s=>s.comboFireDamage+=6 },
+      { id:"vampire", school:"combo", icon:"💚", name:"连击回血", desc:"每累计答对 5 题回复 6 点生命。", apply:s=>s.lifesteal+=6 },
+      { id:"shield", school:"survival", icon:"🛡️", name:"错题护盾", desc:"每波可抵挡一次答错伤害。", apply:s=>s.shieldStacks+=1 },
+      { id:"armor", school:"survival", icon:"🧱", name:"易错词护甲", desc:"答错受到的伤害降低 2 点。", apply:s=>s.armor+=2 },
+      { id:"revive", school:"survival", icon:"✨", name:"重来一次", desc:"首次死亡时复活并恢复 50% 生命。", apply:s=>s.revive+=1 },
+      { id:"score", school:"economy", icon:"💎", name:"高分笔记", desc:"得分倍率 +25%。", apply:s=>s.scoreMult+=.25 },
+      { id:"greed", school:"economy", icon:"🪙", name:"错题悬赏", desc:"得分倍率再 +20%。", apply:s=>s.scoreMult+=.2 },
+      { id:"hourglass", school:"utility", icon:"⏳", name:"延时沙漏", desc:"每题作答时间 +5 秒。", apply:s=>s.timeBonus+=5 },
+      { id:"focus", school:"utility", icon:"🧠", name:"专注模式", desc:"每题作答时间额外 +3 秒。", apply:s=>s.timeBonus+=3 }
+    ];
+
+    const HIGH_KEY = "cet4_rogue_high_score_v2";
+    const DAILY_KEY = "cet4_rogue_daily_best_v2";
+    const BOARD_KEY = "cet4_rogue_board_v2";
+    const MUTE_KEY = "cet4_rogue_muted";
+    const TYPE_LABELS = {
+      mixed: "综合混合",
+      en2zh: "英译中",
+      zh2en: "中译英",
+      listen: "听音辨义"
+    };
+
+    const DIFF_CONFIG = {
+      easy: { label: "Lv.1 轻松", hp: .85, attack: .75, timeBonus: 5, playerHp: 120, score: .9 },
+      normal: { label: "Lv.2 标准", hp: 1, attack: 1, timeBonus: 0, playerHp: 100, score: 1 },
+      hard: { label: "Lv.3 冲刺", hp: 1.2, attack: 1.25, timeBonus: -2, playerHp: 100, score: 1.5 }
+    };
+
+    const BEST_V3_KEY = "cet4_rogue_best_v3";
+    const $ = id => document.getElementById(id);
+
+    let selectedType = "mixed";
+    let selectedDiff = "normal";
+    let state = createInitialState("normal", selectedType, selectedDiff);
+    let timerId = null;
+    let audioCtx = null;
+    let muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
+
+    function createInitialState(mode = "normal", challengeType = "mixed", difficulty = "normal") {
+      const seed = mode === "daily" ? hashString(dateKey()) : Date.now() ^ Math.floor(Math.random()*1e9);
+      const diff = DIFF_CONFIG[difficulty] || DIFF_CONFIG.normal;
+      return {
+        mode, challengeType, difficulty, diff, seed, rng: mulberry32(seed), running:false, locked:false,
+        wave:1, score:0, combo:0, maxCombo:0, correctCount:0, wrongCount:0,
+        playerMaxHp:diff.playerHp, playerHp:diff.playerHp, enemy:null, currentQuestion:null,
+        timeLeft:15, totalTime:15, weights:{}, wrongMap:{}, buffCounts:{},
+        typeStats: { en2zh:{correct:0,total:0}, zh2en:{correct:0,total:0}, listen:{correct:0,total:0} },
+        bonusDamage:0, timeBonus:0, spellTimeBonus:0, lifesteal:0, critChance:0,
+        comboFireDamage:0, armor:0, scoreMult:1, shieldStacks:0, shieldCharges:0, revive:0,
+        saved:false
+      };
+    }
+
+    function rnd() { return state.rng ? state.rng() : Math.random(); }
+    function dateKey(d = new Date()) {
+      const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+      return `${y}-${m}-${day}`;
+    }
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i=0;i<str.length;i++) { h ^= str.charCodeAt(i); h = Math.imul(h,16777619); }
+      return h >>> 0;
+    }
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+    }
+    function storageGet(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch(e) { return fallback; }
+    }
+    function storageSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {}
+    }
+    function getHighScore() { return Number(storageGet(HIGH_KEY, 0)) || 0; }
+    function setHighScore(v) { storageSet(HIGH_KEY, v); }
+    function getDailyBest() { return Number(storageGet(DAILY_KEY, {}).score) || 0; }
+    function setDailyBest(score) {
+      const old = storageGet(DAILY_KEY, {});
+      if (score > (old.score || 0)) storageSet(DAILY_KEY, { date: dateKey(), score });
+    }
+    function challengeBestKey(mode, type, diff) {
+      return `${mode}|${type}|${diff}`;
+    }
+    function getChallengeBest(mode = "normal", type = selectedType, diff = selectedDiff) {
+      const all = storageGet(BEST_V3_KEY, {});
+      return Number(all[challengeBestKey(mode, type, diff)]) || 0;
+    }
+    function setChallengeBest(score, mode = "normal", type = selectedType, diff = selectedDiff) {
+      const all = storageGet(BEST_V3_KEY, {});
+      const key = challengeBestKey(mode, type, diff);
+      if (score > (Number(all[key]) || 0)) {
+        all[key] = score;
+        storageSet(BEST_V3_KEY, all);
+      }
+    }
+    function getBoard() { return storageGet(BOARD_KEY, []); }
+    function saveBoardEntry(entry) {
+      const board = getBoard();
+      board.push(entry);
+      board.sort((a,b)=>b.score-a.score);
+      storageSet(BOARD_KEY, board.slice(0,10));
+    }
+
+    function shuffle(array) {
+      const result = array.slice();
+      for (let i=result.length-1;i>0;i--) {
+        const j = Math.floor(rnd()*(i+1));
+        [result[i],result[j]] = [result[j],result[i]];
+      }
+      return result;
+    }
+
+    function pickWeightedWord() {
+      const excludedId = state.currentQuestion ? state.currentQuestion.word.id : -1;
+      const candidates = WORDS.filter(w => w.id !== excludedId);
+      const total = candidates.reduce((sum,w)=>sum+(state.weights[w.id] ?? 1),0);
+      let value = rnd()*total;
+      for (const w of candidates) {
+        value -= state.weights[w.id] ?? 1;
+        if (value <= 0) return w;
+      }
+      return candidates[0];
+    }
+
+    function makeQuestion() {
+      const word = pickWeightedWord();
+      let type = state.challengeType;
+
+      if (type === "mixed") {
+        const roll = rnd();
+        if (state.difficulty === "easy") {
+          type = roll < .5 ? "en2zh" : "zh2en";
+        } else {
+          type = roll < .38 ? "en2zh" : roll < .70 ? "zh2en" : "listen";
+        }
+      }
+
+      const valueOf = w => type === "zh2en" ? w.word : w.zh;
+      const answer = valueOf(word);
+      const values = [];
+
+      for (const candidate of shuffle(WORDS.filter(w => w.id !== word.id))) {
+        const value = valueOf(candidate);
+        if (value !== answer && !values.includes(value)) values.push(value);
+        if (values.length === 3) break;
+      }
+
+      return {
+        word,
+        type,
+        answer,
+        options: shuffle([answer, ...values])
+      };
+    }
+
+    function getSynergies() {
+      const counts = { attack:0, combo:0, survival:0, economy:0, utility:0 };
+      Object.entries(state.buffCounts).forEach(([id,count]) => {
+        const buff = BUFFS.find(b=>b.id===id);
+        if (buff && counts[buff.school] !== undefined) counts[buff.school] += count;
+      });
+      return counts;
+    }
+
+    function getModifiers() {
+      const c = getSynergies();
+      return {
+        damageMult: c.attack >= 4 ? .25 : c.attack >= 2 ? .1 : 0,
+        critAdd: c.attack >= 4 ? .15 : 0,
+        comboDamage: c.combo >= 2 ? 4 : 0,
+        healEveryFive: c.combo >= 4 ? 4 : 0,
+        armorAdd: c.survival >= 4 ? 3 : c.survival >= 2 ? 1 : 0,
+        shieldBonus: c.survival >= 4 ? 1 : 0,
+        scoreAdd: c.economy >= 4 ? .5 : c.economy >= 2 ? .2 : 0
+      };
+    }
+
+    function scoreFactor(mods = getModifiers()) {
+      return (state.scoreMult + mods.scoreAdd) * state.diff.score;
+    }
+
+    function startGame(mode = "normal", challengeType = selectedType, difficulty = selectedDiff) {
+      clearTimer();
+      stopSpeech();
+      state = createInitialState(mode, challengeType, difficulty);
+      state.running = true;
+      ensureAudio();
+      $("save-row").style.display = "none";
+      $("player-name").value = "";
+      $("start-high").textContent = getChallengeBest(mode, challengeType, difficulty);
+      $("hud-high").textContent = mode === "daily" ? getDailyBest() : getChallengeBest(mode, challengeType, difficulty);
+      showScreen("battle-screen");
+      spawnEnemy();
+      updateHUD();
+      nextQuestion();
+    }
+
+    function backToTitle() {
+      clearTimer();
+      stopSpeech();
+      state.running = false;
+      renderStartScreen();
+      showScreen("start-screen");
+    }
+
+    function challengeLabel(r) {
+      if (r.mode === "daily") return "每日挑战";
+      return DIFF_CONFIG[r.difficulty]?.label || "标准";
+    }
+
+    function renderStartScreen() {
+      $("start-high").textContent = getChallengeBest("normal", selectedType, selectedDiff);
+      $("daily-best-line").textContent = getDailyBest()
+        ? `每日挑战最佳：${getDailyBest()}（${dateKey()}）`
+        : "每日挑战最佳：暂无";
+      const board = getBoard().slice(0,5);
+      $("start-board").innerHTML = board.length ? board.map((r,i)=>`
+        <div class="board-row">
+          <strong>${i+1}</strong>
+          <span>${escapeHtml(r.name)} <span class="muted">${challengeLabel(r)} · 第${r.wave}波</span></span>
+          <strong>${r.score}</strong>
+          <span class="muted date">${r.date}</span>
+        </div>`).join("") : `<div class="muted">还没有记录，先开一局吧。</div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+    }
+
+    function spawnEnemy() {
+      const isBoss = state.wave % 5 === 0;
+      const isElite = !isBoss && state.wave % 3 === 0;
+      const hp = Math.round((isBoss ? 95 + state.wave*7 : isElite ? 42 + state.wave*5 : 28 + state.wave*4) * state.diff.hp);
+      const attack = Math.round((isBoss ? 12 + Math.floor(state.wave/4) : isElite ? 9 + Math.floor(state.wave/4) : 7 + Math.floor(state.wave/5)) * state.diff.attack);
+      state.enemy = {
+        name: isBoss ? `词汇 Boss · 第${state.wave}波` : isElite ? `精英错题兽 · 第${state.wave}波` : `错题兽 · 第${state.wave}波`,
+        hp, maxHp:hp, attack, isBoss, isElite
+      };
+      const mods = getModifiers();
+      state.shieldCharges = state.shieldStacks + mods.shieldBonus;
+      $("enemy-intent").textContent = isBoss
+        ? "Boss技能：生命低于 50% 时，答错伤害提高 50%。"
+        : isElite ? "精英词压：本题作答时间减少 2 秒。" : "答错或超时会受到攻击。";
+      renderFighters();
+    }
+
+    function renderFighters() {
+      const p = Math.max(0,state.playerHp/state.playerMaxHp*100);
+      const e = Math.max(0,state.enemy.hp/state.enemy.maxHp*100);
+      $("player-hp-bar").style.width = `${p}%`;
+      $("enemy-hp-bar").style.width = `${e}%`;
+      $("player-hp-text").textContent = `${Math.max(0,Math.ceil(state.playerHp))}/${state.playerMaxHp}`;
+      $("enemy-hp-text").textContent = `${Math.max(0,Math.ceil(state.enemy.hp))}/${state.enemy.maxHp}`;
+      $("enemy-name").textContent = state.enemy.name;
+    }
+
+    function updateHUD() {
+      $("hud-wave").textContent = state.wave;
+      $("hud-score").textContent = state.score;
+      $("hud-combo").textContent = state.combo;
+      const best = state.mode === "daily"
+        ? getDailyBest()
+        : getChallengeBest(state.mode, state.challengeType, state.difficulty);
+      $("hud-high").textContent = Math.max(best, state.score);
+      renderFighters();
+      renderChips();
+    }
+
+    function renderChips() {
+      const labels = {
+        sharp:"攻击+", heavy:"重锤", crit:"暴击", comboFire:"连击火", chain:"连锁", vampire:"回血",
+        shield:"护盾", armor:"护甲", revive:"复活", score:"加分", greed:"悬赏", hourglass:"延时", focus:"专注"
+      };
+      $("buff-chips").innerHTML = Object.entries(state.buffCounts)
+        .map(([id,n])=>`<span class="chip">${labels[id]||id} ×${n}</span>`).join("");
+      const c = getSynergies();
+      const schoolName = { attack:"攻击", combo:"连击", survival:"生存", economy:"经济" };
+      $("synergy-chips").innerHTML = Object.entries(schoolName)
+        .filter(([key])=>c[key]>=2)
+        .map(([key,name])=>`<span class="chip synergy">${SCHOOLS[key].icon}${name}羁绊 ${c[key]}件${c[key]>=4?" · 已满":""}</span>`)
+        .join("");
+    }
+
+    function nextQuestion() {
+      if (!state.running || state.playerHp <= 0 || state.enemy.hp <= 0) return;
+      clearTimer();
+      state.currentQuestion = makeQuestion();
+      state.locked = false;
+
+      const q = state.currentQuestion;
+      let baseTime = 15 + state.diff.timeBonus;
+      if (state.enemy.isElite) baseTime = Math.max(7, baseTime - 2);
+      state.totalTime = baseTime + state.timeBonus;
+      state.timeLeft = state.totalTime;
+
+      renderQuestion(q);
+      updateTimer();
+      timerId = setInterval(()=>{
+        state.timeLeft = Math.max(0,state.timeLeft-.1);
+        updateTimer();
+        if (state.timeLeft <= 0) { clearTimer(); settleAnswer(false, null, true); }
+      },100);
+
+      if (q.type === "listen") setTimeout(()=>speak(q.word.word), 180);
+    }
+
+    function updateTimer() {
+      $("timer-text").textContent = state.timeLeft.toFixed(1);
+      $("timer-bar").style.width = `${state.timeLeft/state.totalTime*100}%`;
+    }
+
+    function renderQuestion(q) {
+      $("question-type").textContent = `${TYPE_LABELS[q.type] || "词汇练习"} · ${state.diff.label}`;
+      $("prompt-main").className = "word";
+
+      if (q.type === "en2zh") {
+        $("prompt-main").textContent = q.word.word;
+        $("prompt-phonetic").innerHTML = `${q.word.phonetic || "点击朗读"} <button class="speak-btn" id="speak-btn">🔊 朗读</button>`;
+      } else if (q.type === "zh2en") {
+        $("prompt-main").textContent = q.word.zh;
+        $("prompt-phonetic").textContent = "选择正确的英文单词";
+      } else {
+        $("prompt-main").textContent = "🔊 听发音，选释义";
+        $("prompt-phonetic").innerHTML = `<button class="speak-btn" id="speak-btn">重新播放</button>`;
+      }
+
+      const area = $("answer-area");
+      area.className = "options";
+      area.innerHTML = q.options.map((option,i)=>`
+        <button class="option" data-index="${i}"><span class="key">${i+1}</span>${escapeHtml(option)}</button>
+      `).join("");
+      document.querySelectorAll(".option").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const idx = Number(btn.dataset.index);
+          settleAnswer(q.options[idx] === q.answer, q.options[idx], false, idx);
+        });
+      });
+      $("speak-btn")?.addEventListener("click",()=>speak(q.word.word));
+    }
+
+    function clearTimer() { if (timerId !== null) { clearInterval(timerId); timerId = null; } }
+    function flashBox(id, cls) {
+      const el = $(id);
+      el.classList.remove("hit","good-flash","bad-flash");
+      void el.offsetWidth;
+      el.classList.add("hit", cls);
+      setTimeout(()=>el.classList.remove(cls), 320);
+    }
+    function floatText(boxId, text, color) {
+      const box = $(boxId);
+      const el = document.createElement("div");
+      el.className = "float-text";
+      el.style.color = color;
+      el.textContent = text;
+      box.appendChild(el);
+      setTimeout(()=>el.remove(), 950);
+    }
+    function setFeedback(html, type) {
+      const f = $("feedback");
+      f.className = `feedback ${type||""}`;
+      f.innerHTML = html;
+    }
+
+    function settleAnswer(isCorrect, userAnswer, isTimeout, selectedIndex) {
+      if (state.locked || !state.running) return;
+      state.locked = true;
+      clearTimer();
+      stopSpeech();
+
+      const q = state.currentQuestion;
+      state.typeStats[q.type].total += 1;
+
+      document.querySelectorAll(".option").forEach((btn,i)=>{
+        btn.disabled = true;
+        if (q.options && q.options[i] === q.answer) btn.classList.add("correct");
+        if (i === selectedIndex && !isCorrect) btn.classList.add("wrong");
+      });
+      const input = $("spell-input");
+      if (input) input.disabled = true;
+
+      if (isCorrect) handleCorrect();
+      else handleWrong(isTimeout, userAnswer);
+    }
+
+    function handleCorrect() {
+      const q = state.currentQuestion;
+      const mods = getModifiers();
+      state.combo += 1;
+      state.maxCombo = Math.max(state.maxCombo,state.combo);
+      state.correctCount += 1;
+      state.typeStats[q.type].correct += 1;
+      state.weights[q.word.id] = Math.max(.5,(state.weights[q.word.id] ?? 1)-1);
+
+      let damage = (10 + Math.min(5,Math.ceil(state.timeLeft/3)) + state.bonusDamage) * (1+mods.damageMult);
+      let crit = false;
+      if (rnd() < state.critChance + mods.critAdd) { damage *= 2; crit = true; }
+      let comboProc = 0;
+      if (state.combo % 5 === 0) {
+        comboProc = state.comboFireDamage + mods.comboDamage;
+        damage += comboProc;
+      }
+      damage = Math.round(damage);
+      state.enemy.hp = Math.max(0,state.enemy.hp-damage);
+      const gain = Math.round(damage*scoreFactor(mods));
+      state.score += gain;
+
+      let extra = "";
+      const healAmount = state.lifesteal + (state.combo % 5 === 0 ? mods.healEveryFive : 0);
+      if (healAmount > 0 && state.correctCount % 5 === 0) {
+        const before = state.playerHp;
+        state.playerHp = Math.min(state.playerMaxHp,state.playerHp+healAmount);
+        extra += `，回血 <b>${Math.round(state.playerHp-before)}</b>`;
+      }
+      if (crit) extra += ` <b style="color:var(--yellow)">暴击！</b>`;
+      if (comboProc) extra += ` 连击追加 <b>${comboProc}</b>。`;
+
+      setFeedback(`✅ 答对！造成 <b>${damage}</b> 伤害，获得 <b>${gain}</b> 分${extra}。`, "good");
+      flashBox("enemy-box","good-flash");
+      floatText("enemy-box", `-${damage}`, crit ? "#ffd166" : "#86efac");
+      sfx("correct");
+      updateHUD();
+
+      if (state.enemy.hp <= 0) onEnemyDefeated();
+      else setTimeout(()=>{ if(state.running) nextQuestion(); }, 620);
+    }
+
+    function handleWrong(isTimeout, userAnswer) {
+      const q = state.currentQuestion;
+      const mods = getModifiers();
+      state.combo = 0;
+      state.wrongCount += 1;
+      state.weights[q.word.id] = (state.weights[q.word.id] ?? 1)+3;
+      state.wrongMap[q.word.id] = q.word;
+
+      let attack = state.enemy.attack;
+      let enraged = false;
+      if (state.enemy.isBoss && state.enemy.hp < state.enemy.maxHp*.5) {
+        attack = Math.round(attack*1.5);
+        enraged = true;
+      }
+      let damage = Math.max(1, attack - state.armor - mods.armorAdd);
+      let shielded = false;
+      if (state.shieldCharges > 0) { state.shieldCharges -= 1; shielded = true; damage = 0; }
+      else state.playerHp -= damage;
+
+      const reason = isTimeout ? "超时" : "答错";
+      const userText = userAnswer ? `你的答案：<b>${escapeHtml(userAnswer)}</b>；` : "";
+      const rageText = enraged ? " Boss 残血狂暴！" : "";
+      if (shielded) {
+        setFeedback(`🛡️ ${reason}：${userText}正确答案是 <b>${escapeHtml(q.answer)}</b>。护盾抵挡伤害。${rageText}`, "bad");
+      } else {
+        setFeedback(`❌ ${reason}：${userText}正确答案是 <b>${escapeHtml(q.answer)}</b>。受到 <b>${damage}</b> 点伤害。${rageText}`, "bad");
+        flashBox("player-box","bad-flash");
+        floatText("player-box", `-${damage}`, "#fda4af");
+      }
+      sfx("wrong");
+      updateHUD();
+
+      if (state.playerHp <= 0) {
+        if (state.revive > 0) {
+          state.revive -= 1;
+          state.playerHp = Math.round(state.playerMaxHp*.5);
+          setFeedback("✨ 触发「重来一次」，恢复 50% 生命！", "good");
+          updateHUD();
+          setTimeout(()=>{ if(state.running) nextQuestion(); },1200);
+        } else setTimeout(gameOver,1100);
+      } else {
+        setTimeout(()=>{ if(state.running) nextQuestion(); },1250);
+      }
+    }
+
+    function onEnemyDefeated() {
+      const cleared = state.wave;
+      const mods = getModifiers();
+      const bonus = Math.round((20+cleared*5)*scoreFactor(mods));
+      state.score += bonus;
+      state.wave += 1;
+      setFeedback(`🎉 击败敌人！通关奖励 <b>${bonus}</b> 分。`, "good");
+      floatText("enemy-box", `+${bonus}`, "#ffd166");
+      updateHUD();
+      if (cleared % 3 === 0) setTimeout(openBuffSelection,650);
+      else setTimeout(()=>{ if(!state.running) return; spawnEnemy(); updateHUD(); nextQuestion(); },720);
+    }
+
+    function openBuffSelection() {
+      clearTimer();
+      state.locked = true;
+      const choices = shuffle(BUFFS.filter(b=>b.id!=="revive" || !state.buffCounts.revive)).slice(0,3);
+      $("buff-options").innerHTML = choices.map(b=>`
+        <button class="buff-card" data-id="${b.id}">
+          <span class="buff-school">${SCHOOLS[b.school].icon} ${SCHOOLS[b.school].name}</span>
+          <div class="buff-icon">${b.icon}</div>
+          <b>${b.name}</b>
+          <span class="desc">${b.desc}</span>
+        </button>`).join("");
+      document.querySelectorAll(".buff-card").forEach(card=>{
+        card.addEventListener("click",()=>selectBuff(card.dataset.id));
+      });
+      sfx("buff");
+      showScreen("buff-screen");
+    }
+
+    function selectBuff(id) {
+      const buff = BUFFS.find(b=>b.id===id);
+      if (!buff) return;
+      buff.apply(state);
+      state.buffCounts[id] = (state.buffCounts[id]||0)+1;
+      showScreen("battle-screen");
+      spawnEnemy();
+      updateHUD();
+      nextQuestion();
+    }
+
+    function gameOver() {
+      if (!state.running) return;
+      state.running = false;
+      state.locked = true;
+      clearTimer();
+      stopSpeech();
+      sfx("over");
+
+      if (state.mode === "daily") setDailyBest(state.score);
+      else setChallengeBest(state.score, state.mode, state.challengeType, state.difficulty);
+
+      const total = state.correctCount + state.wrongCount;
+      const accuracy = total ? Math.round(state.correctCount/total*100) : 0;
+      $("final-score").textContent = state.score;
+      $("final-wave").textContent = state.wave;
+      $("final-accuracy").textContent = `${accuracy}%`;
+      $("final-combo").textContent = state.maxCombo;
+
+      const labels = { en2zh:"英译中", zh2en:"中译英", listen:"听音" };
+      $("type-report").innerHTML = Object.entries(state.typeStats).map(([key,s])=>{
+        const acc = s.total ? Math.round(s.correct/s.total*100) : 0;
+        return `<div class="report-row"><span>${labels[key]}</span><div class="report-bar"><i style="width:${acc}%"></i></div><span>${s.correct}/${s.total} · ${acc}%</span></div>`;
+      }).join("");
+
+      const wrongWords = Object.values(state.wrongMap);
+      $("over-tip").textContent = wrongWords.length ? "先把本局错题过一遍，下一局它们会更高概率出现。" : "太强了，本局没有记录错题！";
+      $("wrong-list").innerHTML = wrongWords.length ? wrongWords.map(w=>`
+        <div class="wrong-item"><span class="en">${escapeHtml(w.word)} ${w.phonetic}</span><span class="zh">${escapeHtml(w.zh)}</span></div>
+      `).join("") : `<div class="wrong-item"><span class="en">暂无错题</span><span class="zh">继续保持</span></div>`;
+
+      const board = getBoard();
+      const qualifies = board.length < 10 || state.score > board[board.length-1].score;
+      $("save-row").style.display = qualifies ? "grid" : "none";
+      state.saved = false;
+      showScreen("over-screen");
+    }
+
+    function saveScore() {
+      if (state.saved) return;
+      const name = ($("player-name").value.trim() || "匿名同学").slice(0,12);
+      saveBoardEntry({
+        name,
+        score:state.score,
+        wave:state.wave,
+        mode:state.mode,
+        challengeType:state.challengeType,
+        difficulty:state.difficulty,
+        date:dateKey()
+      });
+      state.saved = true;
+      $("save-score-btn").textContent = "已保存";
+      $("save-score-btn").disabled = true;
+      renderStartScreen();
+    }
+
+    function makeShareImage() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 900; canvas.height = 560;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0,0,900,560);
+      grad.addColorStop(0,"#102044"); grad.addColorStop(.55,"#171638"); grad.addColorStop(1,"#0b1224");
+      ctx.fillStyle = grad; ctx.fillRect(0,0,900,560);
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      for (let i=0;i<18;i++) { ctx.beginPath(); ctx.arc(70+i*52, 70+(i%4)*120, 3+(i%3)*2, 0, Math.PI*2); ctx.fill(); }
+
+      ctx.fillStyle = "#eef4ff"; ctx.font = "900 46px Microsoft YaHei, sans-serif";
+      ctx.fillText("四级单词肉鸽 · 战绩报告", 56, 78);
+      ctx.fillStyle = "#a78bfa"; ctx.font = "700 24px Microsoft YaHei, sans-serif";
+      const challengeText = state.mode === "daily"
+        ? `每日挑战 ${dateKey()}`
+        : `${state.diff.label}难度`;
+      ctx.fillText(challengeText, 58, 118);
+
+      const total = state.correctCount + state.wrongCount;
+      const acc = total ? Math.round(state.correctCount/total*100) : 0;
+      const boxes = [["总分",state.score],["波次",state.wave],["正确率",`${acc}%`],["最高连击",state.maxCombo]];
+      boxes.forEach(([label,value],i)=>{
+        const x=56+i*200, y=158;
+        roundRect(ctx,x,y,170,104,18,"rgba(255,255,255,.08)");
+        ctx.fillStyle="#9fb0d0"; ctx.font="500 18px Microsoft YaHei"; ctx.fillText(label,x+18,y+32);
+        ctx.fillStyle="#ffffff"; ctx.font="900 34px Microsoft YaHei"; ctx.fillText(String(value),x+18,y+76);
+      });
+
+      ctx.fillStyle="#dbeafe"; ctx.font="800 24px Microsoft YaHei"; ctx.fillText("题型表现",58,310);
+      const labels = { en2zh:"英译中", zh2en:"中译英", listen:"听音" };
+      let y=342;
+      Object.entries(state.typeStats).forEach(([key,s])=>{
+        const a = s.total ? Math.round(s.correct/s.total*100) : 0;
+        ctx.fillStyle="#9fb0d0"; ctx.font="500 18px Microsoft YaHei"; ctx.fillText(labels[key],58,y);
+        roundRect(ctx,150,y-16,420,14,7,"rgba(0,0,0,.28)");
+        roundRect(ctx,150,y-16,420*a/100,14,7,"#35d399");
+        ctx.fillStyle="#eef4ff"; ctx.fillText(`${s.correct}/${s.total} · ${a}%`,590,y);
+        y+=42;
+      });
+
+      const weak = Object.values(state.wrongMap).slice(0,3).map(w=>w.word).join("、");
+      ctx.fillStyle="#fda4af"; ctx.font="600 18px Microsoft YaHei";
+      ctx.fillText(weak ? `重点复习：${weak}` : "本局没有错题，继续保持！",58,500);
+      ctx.fillStyle="rgba(255,255,255,.45)"; ctx.font="500 15px Microsoft YaHei";
+      ctx.fillText("四级单词肉鸽网页原型",58,532);
+
+      const url = canvas.toDataURL("image/png");
+      const preview = $("share-preview");
+      preview.innerHTML = "";
+      const image = document.createElement("img");
+      image.alt = "成绩分享图";
+      image.src = url;
+      image.style.cssText = "width:100%;border-radius:14px;display:block;";
+      preview.appendChild(image);
+      $("share-download").href = url;
+      $("share-modal").classList.add("active");
+    }
+    function roundRect(ctx,x,y,w,h,r,fill) {
+      ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+    }
+
+    function ensureAudio() {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch(e) {}
+    }
+    function tone(freq, start, duration, type="sine", volume=.05) {
+      if (!audioCtx || muted) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime+start);
+      gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+start+duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime+start); osc.stop(audioCtx.currentTime+start+duration);
+    }
+    function sfx(name) {
+      if (muted) return;
+      ensureAudio();
+      if (name==="correct") { tone(660,0,.09,"triangle",.05); tone(880,.07,.11,"triangle",.045); }
+      if (name==="wrong") { tone(180,0,.16,"sawtooth",.035); tone(120,.1,.18,"sawtooth",.03); }
+      if (name==="buff") { [523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.12,"triangle",.04)); }
+      if (name==="over") { [392,330,262].forEach((f,i)=>tone(f,i*.12,.18,"sine",.04)); }
+    }
+    function speak(text) {
+      if (muted || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US"; u.rate = .92;
+        window.speechSynthesis.speak(u);
+      } catch(e) {}
+    }
+    function stopSpeech() { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e) {} }
+    function toggleMute() {
+      muted = !muted;
+      storageSet(MUTE_KEY, muted ? "1" : "0");
+      $("mute-btn").textContent = muted ? "🔇 音效关" : "🔊 音效开";
+      if (muted) stopSpeech(); else ensureAudio();
+    }
+
+    document.querySelectorAll("#diff-select .select-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedDiff = btn.dataset.diff;
+        document.querySelectorAll("#diff-select .select-btn").forEach(item => item.classList.toggle("active", item === btn));
+        renderStartScreen();
+      });
+    });
+
+    $("start-btn").addEventListener("click",()=>startGame("normal", "mixed", selectedDiff));
+    $("daily-btn").addEventListener("click",()=>startGame("daily", "mixed", "normal"));
+    $("restart-btn").addEventListener("click",()=>startGame(state.mode, state.challengeType, state.difficulty));
+    $("back-btn").addEventListener("click",backToTitle);
+    $("save-score-btn").addEventListener("click",saveScore);
+    $("share-btn").addEventListener("click",makeShareImage);
+    $("share-close").addEventListener("click",()=>$("share-modal").classList.remove("active"));
+    $("share-modal").addEventListener("click",e=>{ if(e.target.id==="share-modal") $("share-modal").classList.remove("active"); });
+    $("mute-btn").addEventListener("click",toggleMute);
+    $("quit-btn").addEventListener("click",()=>{ if(window.confirm("确定放弃当前进度并返回标题吗？")) backToTitle(); });
+
+    document.addEventListener("keydown",event=>{
+      if (!state.running || state.locked) return;
+      if (!document.getElementById("battle-screen").classList.contains("active")) return;
+      if (["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      const map = { "1":0,"2":1,"3":2,"4":3 };
+      if (Object.prototype.hasOwnProperty.call(map,event.key)) {
+        document.querySelector(`.option[data-index="${map[event.key]}"]`)?.click();
+      }
+    });
+
+    $("mute-btn").textContent = muted ? "🔇 音效关" : "🔊 音效开";
+    renderStartScreen();
+  </script>
+</body>
+</html>
