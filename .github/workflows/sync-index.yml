@@ -1,0 +1,25 @@
+name: sync-index
+
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-index.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download new index.html
+        run: curl -fsSL -o index.html "https://aka.doubaocdn.com/s/CQhpxoSZME"
+      - name: Verify checksum
+        run: echo "1ec16aadcf1625ed0321064f0d565dea820a91e8cdd8cf2c4c5ab15d4f851f43  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "chore: 更新网页版 index.html（匿名昵称、高频冲刺）" && git push; fi
