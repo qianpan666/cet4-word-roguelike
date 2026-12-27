@@ -158,8 +158,8 @@
     .wrong-item:last-child { border-bottom: 0; }
     .wrong-item .en { font-weight: 800; white-space: nowrap; }
     .wrong-item .zh { color: var(--muted); text-align: right; }
-    .save-row { display: none; grid-template-columns: 1fr auto; gap: 10px; margin: 16px 0; }
-    .save-row input { padding: 12px 14px; border-radius: 13px; border: 1px solid var(--line); background: #0b1428; color: white; outline: none; }
+    .save-row { display: none; grid-template-columns: 1fr; gap: 8px; margin: 16px 0; }
+    .save-row .save-note { text-align: center; color: var(--muted); font-size: 12px; }
     .center-actions { text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
     .modal { position: fixed; inset: 0; background: rgba(3,7,18,.78); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
     .modal.active { display: flex; }
@@ -313,8 +313,8 @@
         </div>
         <div id="type-report" class="report"></div>
         <div class="save-row" id="save-row">
-          <input id="player-name" maxlength="12" placeholder="输入昵称，记入本机排行榜" />
-          <button id="save-score-btn" class="btn small">保存成绩</button>
+          <button id="save-score-btn" class="btn small">保存成绩到本机排行榜</button>
+          <div class="save-note">匿名昵称自动生成，无需填写任何信息</div>
         </div>
         <div class="wrong-book">
           <h3>本局错题</h3>
@@ -5208,6 +5208,8 @@
     const BOARD_KEY = "cet4_rogue_board_v2";
     const WRONG_BOOK_KEY = "cet4_rogue_wrong_book_v1";
     const MUTE_KEY = "cet4_rogue_muted";
+    const ALIAS_KEY = "cet4_rogue_alias_v1";
+    const ALIAS_RE = /^备考玩家·\d{4}$/;
     const TYPE_LABELS = {
       mixed: "综合混合",
       en2zh: "英译中",
@@ -5304,6 +5306,31 @@
       board.push(entry);
       board.sort((a,b)=>b.score-a.score);
       storageSet(BOARD_KEY, board.slice(0,10));
+    }
+    function getAlias() {
+      let alias = storageGet(ALIAS_KEY, "");
+      if (typeof alias !== "string" || !ALIAS_RE.test(alias)) {
+        alias = "备考玩家·" + String(1000 + Math.floor(Math.random() * 9000));
+        storageSet(ALIAS_KEY, alias);
+      }
+      return alias;
+    }
+    // 本机排行榜统一使用匿名代号，旧版本里玩家自填的昵称一并替换掉。
+    function anonymizeBoardNames(alias) {
+      const board = getBoard();
+      if (!Array.isArray(board) || !board.length) return alias || getAlias();
+      const name = alias || getAlias();
+      let changed = false;
+      const out = board.map(e => {
+        if (!e || typeof e !== "object") return e;
+        if (typeof e.name !== "string" || !ALIAS_RE.test(e.name)) {
+          changed = true;
+          return Object.assign({}, e, { name });
+        }
+        return e;
+      });
+      if (changed) storageSet(BOARD_KEY, out);
+      return name;
     }
 
     let wrongBookKeyword = "";
@@ -5516,7 +5543,6 @@
       state.running = true;
       ensureAudio();
       $("save-row").style.display = "none";
-      $("player-name").value = "";
       $("start-high").textContent = getChallengeBest(mode, challengeType, difficulty);
       $("hud-high").textContent = mode === "daily" ? getDailyBest() : getChallengeBest(mode, challengeType, difficulty);
       showScreen("battle-screen");
@@ -5544,6 +5570,7 @@
       $("daily-best-line").textContent = getDailyBest()
         ? `每日挑战最佳：${getDailyBest()}（${dateKey()}）`
         : "每日挑战最佳：暂无";
+      anonymizeBoardNames();
       const board = getBoard().slice(0,5);
       $("start-board").innerHTML = board.length ? board.map((r,i)=>`
         <div class="board-row">
@@ -5558,7 +5585,7 @@
       return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
     }
 
-    const CHAPTER_NAMES = ["四级初探", "校园日常", "社会观察", "学术进阶", "高频强化", "真题冲刺", "词汇大师"];
+    const CHAPTER_NAMES = ["四级初探", "校园日常", "社会观察", "学术进阶", "高频强化", "高频冲刺", "词汇大师"];
 
     function getStageInfo(wave) {
       const chapter = Math.floor((wave - 1) / 10) + 1;
@@ -5978,13 +6005,15 @@
       const board = getBoard();
       const qualifies = board.length < 10 || state.score > board[board.length-1].score;
       $("save-row").style.display = qualifies ? "grid" : "none";
+      $("save-score-btn").textContent = "保存成绩到本机排行榜";
+      $("save-score-btn").disabled = false;
       state.saved = false;
       showScreen("over-screen");
     }
 
     function saveScore() {
       if (state.saved) return;
-      const name = ($("player-name").value.trim() || "匿名同学").slice(0,12);
+      const name = anonymizeBoardNames();
       saveBoardEntry({
         name,
         score:state.score,
